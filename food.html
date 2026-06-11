@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>午餐命運轉盤</title>
+    <style>
+        body {
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #f5f6fa;
+        }
+        .container {
+            text-align: center;
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            max-width: 400px;
+            width: 90%;
+        }
+        h3 { 
+            color: #333; 
+            margin-top: 0; 
+            font-size: 24px;
+        }
+        .wheel-box {
+            position: relative;
+            width: 280px;
+            height: 280px;
+            margin: 25px auto;
+        }
+        canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+            transition: transform 4s cubic-bezier(0.1, 0.8, 0.1, 1);
+        }
+        .arrow {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 14px solid transparent;
+            border-right: 14px solid transparent;
+            border-top: 26px solid #ff4757;
+            z-index: 10;
+        }
+        .center-dot {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 20px;
+            height: 20px;
+            background: #fff;
+            border-radius: 50%;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+            z-index: 5;
+        }
+        button {
+            background: #2ed573;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 25px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(46, 213, 115, 0.2);
+            transition: all 0.2s;
+        }
+        button:hover { 
+            background: #26af5f; 
+            transform: translateY(-1px);
+        }
+        button:disabled { 
+            background: #ccc; 
+            box-shadow: none;
+            cursor: not-allowed; 
+        }
+        .result {
+            margin-top: 20px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #ff4757;
+            min-height: 28px;
+        }
+        .custom-box {
+            margin-top: 25px;
+            text-align: left;
+            border-top: 1px dashed #ddd;
+            padding-top: 15px;
+        }
+        textarea {
+            width: 100%;
+            height: 70px;
+            box-sizing: border-box;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            resize: none;
+            font-size: 14px;
+            margin-top: 8px;
+        }
+        label {
+            font-size: 14px;
+            color: #555;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h3>🍱 午餐命運轉盤</h3>
+    <div class="wheel-box">
+        <div class="arrow"></div>
+        <div class="center-dot"></div>
+        <canvas id="wheel" width="300" height="300"></canvas>
+    </div>
+    <button id="spinBtn" onclick="spin()">開始轉盤</button>
+    <div class="result" id="result"></div>
+
+    <div class="custom-box">
+        <label>✏️ 自訂午餐菜單（用逗號或換行分隔）：</label>
+        <textarea id="itemsInput" oninput="updateItems()">炸雞腿便當, 排骨便當, 控肉飯, 燒臘便當, 健康低卡便當, 滷肉飯</textarea>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('wheel');
+    const ctx = canvas.getContext('2d');
+    const colors = ['#ff4757', '#ffa502', '#2ed573', '#1e90ff', '#9b59b6', '#34495e', '#eccc68', '#ff6b81', '#70a1ff', '#7bed9f'];
+    
+    let items = [];
+    let currentRotation = 0;
+    let isSpinning = false;
+
+    // 讀取輸入框並更新轉盤
+    function updateItems() {
+        if (isSpinning) return;
+        const text = document.getElementById('itemsInput').value;
+        // 支援中英文逗號與換行切換項目
+        items = text.split(/[,\n，]/).map(i => i.trim()).filter(i => i.length > 0);
+        if (items.length === 0) items = ['吃空氣'];
+        drawWheel();
+    }
+
+    // 繪製轉盤圖形
+    function drawWheel() {
+        const numSegments = items.length;
+        const anglePerSegment = (2 * Math.PI) / numSegments;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < numSegments; i++) {
+            const startAngle = i * anglePerSegment - Math.PI / 2;
+            const endAngle = startAngle + anglePerSegment;
+
+            // 畫扇形
+            ctx.beginPath();
+            ctx.moveTo(150, 150);
+            ctx.arc(150, 150, 145, startAngle, endAngle);
+            ctx.fillStyle = colors[i % colors.length];
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 繪製文字
+            ctx.save();
+            ctx.translate(150, 150);
+            ctx.rotate(startAngle + anglePerSegment / 2);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 14px sans-serif';
+            
+            // 避免文字過長重疊，超過 6 個字自動截斷
+            let text = items[i];
+            if(text.length > 6) text = text.substring(0,5) + '...';
+            ctx.fillText(text, 130, 5);
+            ctx.restore();
+        }
+    }
+
+    // 啟動旋轉動作
+    function spin() {
+        if (isSpinning) return;
+        isSpinning = true;
+        document.getElementById('spinBtn').disabled = true;
+        document.getElementById('result').innerText = '命運轉動中...';
+
+        const numSegments = items.length;
+        const anglePerSegment = 360 / numSegments;
+        
+        // 隨機決定旋轉的基本圈數與最終角度
+        const spinCount = 6 + Math.floor(Math.random() * 4); 
+        const randomAngle = Math.floor(Math.random() * 360);
+        const totalDegrees = spinCount * 360 + randomAngle;
+        
+        currentRotation += totalDegrees;
+        canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+        // 等待 CSS 4秒過渡動畫結束後計算結果
+        setTimeout(() => {
+            isSpinning = false;
+            document.getElementById('spinBtn').disabled = false;
+            
+            // 計算指針對準的項目位置 (指針固定在正上方，即 270 度)
+            const actualStoppedAngle = (currentRotation % 360);
+            const winningIndex = Math.floor(((360 - actualStoppedAngle + 270) % 360) / anglePerSegment);
+            
+            document.getElementById('result').innerText = `🎉 今天就吃：${items[winningIndex]}！`;
+        }, 4000);
+    }
+
+    // 網頁開啟時初始化繪製
+    updateItems();
+</script>
+
+</body>
+</html>
